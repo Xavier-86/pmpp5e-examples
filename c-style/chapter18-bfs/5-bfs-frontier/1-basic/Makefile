@@ -1,0 +1,18 @@
+
+NVCC        = nvcc
+NVCC_FLAGS  = -O3 -arch=sm_70
+OBJ         = main.o kernel.o
+EXE         = bfs
+
+
+default: $(EXE)
+
+%.o: %.cu
+	$(NVCC) $(NVCC_FLAGS) -c -o $@ $<
+
+$(EXE): $(OBJ)
+	$(NVCC) $(NVCC_FLAGS) $(OBJ) -o $(EXE)
+
+clean:
+	rm -rf $(OBJ) $(EXE)
+

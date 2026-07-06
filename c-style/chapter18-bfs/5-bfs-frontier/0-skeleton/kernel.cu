@@ -1,0 +1,102 @@
+
+#include "common.h"
+#include "timer.h"
+
+__global__ void bfs_kernel(CSRGraph csrGraph, unsigned int* level, unsigned int* prevFrontier, unsigned int* currFrontier, unsigned int numPrevFrontier, unsigned int* numCurrFrontier,  unsigned int currLevel) {
+
+
+
+
+
+}
+
+void bfs_gpu(CSRGraph csrGraph, unsigned int srcVertex, unsigned int* level) {
+
+    float elapsedTime;
+    cudaEvent_t start, stop;
+    cudaEventCreate(&start);
+    cudaEventCreate(&stop);
+
+    // Allocate GPU memory
+    cudaEventRecord(start);
+    CSRGraph csrGraph_d;
+    csrGraph_d.numVertices = csrGraph.numVertices;
+    csrGraph_d.numEdges = csrGraph.numEdges;
+    cudaMalloc((void**) &csrGraph_d.srcPtrs, (csrGraph_d.numVertices + 1)*sizeof(unsigned int));
+    cudaMalloc((void**) &csrGraph_d.dst, csrGraph_d.numEdges*sizeof(unsigned int));
+    unsigned int* level_d;
+    cudaMalloc((void**) &level_d, csrGraph_d.numVertices*sizeof(unsigned int));
+    unsigned int* buffer1_d;
+    cudaMalloc((void**) &buffer1_d, csrGraph_d.numVertices*sizeof(unsigned int));
+    unsigned int* buffer2_d;
+    cudaMalloc((void**) &buffer2_d, csrGraph_d.numVertices*sizeof(unsigned int));
+    unsigned int* numCurrFrontier_d;
+    cudaMalloc((void**) &numCurrFrontier_d, sizeof(unsigned int));
+    unsigned int* prevFrontier_d = buffer1_d;
+    unsigned int* currFrontier_d = buffer2_d;
+    cudaEventRecord(stop);
+    cudaEventSynchronize(stop);
+    cudaEventElapsedTime(&elapsedTime, start, stop);
+    printf("Allocation time: %.3f ms\n", elapsedTime);
+
+    // Copy data to GPU
+    cudaEventRecord(start);
+    cudaMemcpy(csrGraph_d.srcPtrs, csrGraph.srcPtrs, (csrGraph_d.numVertices + 1)*sizeof(unsigned int), cudaMemcpyHostToDevice);
+    cudaMemcpy(csrGraph_d.dst, csrGraph.dst, csrGraph_d.numEdges*sizeof(unsigned int), cudaMemcpyHostToDevice);
+    level[srcVertex] = 0;
+    cudaMemcpy(level_d, level, csrGraph_d.numVertices*sizeof(unsigned int), cudaMemcpyHostToDevice);
+    cudaMemcpy(prevFrontier_d, &srcVertex, sizeof(unsigned int), cudaMemcpyHostToDevice);
+    cudaEventRecord(stop);
+    cudaEventSynchronize(stop);
+    cudaEventElapsedTime(&elapsedTime, start, stop);
+    printf("Copy to GPU time: %.3f ms\n", elapsedTime);
+
+    // Call kernel
+    cudaEventRecord(start);
+    unsigned int numPrevFrontier = 1;
+    unsigned int numThreadsPerBlock = 256;
+    for(unsigned int currLevel = 1; numPrevFrontier > 0; ++currLevel) {
+
+        // Visit vertices in previous frontier
+        cudaMemset(numCurrFrontier_d, 0, sizeof(unsigned int));
+        unsigned int numBlocks = (numPrevFrontier + numThreadsPerBlock - 1)/numThreadsPerBlock;
+        bfs_kernel <<< numBlocks, numThreadsPerBlock >>> (csrGraph_d, level_d, prevFrontier_d, currFrontier_d, numPrevFrontier, numCurrFrontier_d, currLevel);
+
+        // Swap buffers
+        unsigned int* tmp = prevFrontier_d;
+        prevFrontier_d = currFrontier_d;
+        currFrontier_d = tmp;
+        cudaMemcpy(&numPrevFrontier, numCurrFrontier_d, sizeof(unsigned int), cudaMemcpyDeviceToHost);
+
+    }
+    cudaEventRecord(stop);
+    cudaEventSynchronize(stop);
+    cudaEventElapsedTime(&elapsedTime, start, stop);
+    printf("\033[1;32mKernel time: %.3f ms\033[0m\n", elapsedTime);
+
+    // Copy data from GPU
+    cudaEventRecord(start);
+    cudaMemcpy(level, level_d, csrGraph_d.numVertices*sizeof(unsigned int), cudaMemcpyDeviceToHost);
+    cudaEventRecord(stop);
+    cudaEventSynchronize(stop);
+    cudaEventElapsedTime(&elapsedTime, start, stop);
+    printf("Copy from GPU time: %.3f ms\n", elapsedTime);
+
+    // Free GPU memory
+    cudaEventRecord(start);
+    cudaFree(csrGraph_d.srcPtrs);
+    cudaFree(csrGraph_d.dst);
+    cudaFree(level_d);
+    cudaFree(buffer1_d);
+    cudaFree(buffer2_d);
+    cudaFree(numCurrFrontier_d);
+    cudaEventRecord(stop);
+    cudaEventSynchronize(stop);
+    cudaEventElapsedTime(&elapsedTime, start, stop);
+    printf("Deallocation time: %.3f ms\n", elapsedTime);
+
+    cudaEventDestroy(start);
+    cudaEventDestroy(stop);
+
+}
+

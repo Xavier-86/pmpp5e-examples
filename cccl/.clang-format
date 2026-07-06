@@ -1,0 +1,36 @@
+BasedOnStyle: LLVM
+Language: Cpp
+Standard: c++17
+
+ColumnLimit: 100
+IndentWidth: 4
+PointerAlignment: Left
+IndentAccessModifiers: false
+AccessModifierOffset: -4
+AlwaysBreakTemplateDeclarations: Yes
+
+AlignAfterOpenBracket: Align
+AllowAllArgumentsOnNextLine: false
+BinPackArguments: true
+PenaltyBreakAssignment: 70
+
+InsertBraces: true
+BreakBeforeBraces: Custom
+BraceWrapping:
+  BeforeElse: true
+
+AlignConsecutiveAssignments:
+  Enabled: true
+  AlignCompound: true
+  AcrossComments: false
+  AcrossEmptyLines: true
+
+AlignTrailingComments: Always
+AlignConsecutiveDeclarations:
+  Enabled: true
+
+AllowAllParametersOfDeclarationOnNextLine: false
+
+BinPackParameters: false
+
+StatementMacros: [__forceinline__, __global__]

@@ -1,0 +1,25 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "CUDA 调试当前示例",
+            "type": "cuda-gdb",
+            "request": "launch",
+            "preLaunchTask": "CUDA 编译调试版",
+            "program": "${workspaceFolder}/build/${relativeFileDirname}/debug/example",
+            "cwd": "${workspaceFolder}",
+            "args": []
+        },
+        {
+            "name": "CUDA 运行当前示例",
+            "type": "cppdbg",
+            "request": "launch",
+            "noDebug": true,
+            "preLaunchTask": "CUDA 编译",
+            "program": "${workspaceFolder}/build/${relativeFileDirname}/release/example",
+            "cwd": "${workspaceFolder}",
+            "args": [],
+            "MIMode": "gdb"
+        }
+    ]
+}

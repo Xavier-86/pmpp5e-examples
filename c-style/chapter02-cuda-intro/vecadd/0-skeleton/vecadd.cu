@@ -1,16 +1,41 @@
 
 #include "timer.h"
 
-void vecadd_cpu(float* x, float* y, float* z, int N) {
+constexpr unsigned int BLOCK_SIZE = 256;
 
-
-
+__device__ __host__ float f_add(float a, float b) {
+    return a + b;
 }
 
-void vecadd_gpu(float* x, float* y, float* z, int N) {
+__host__ void vecadd_cpu(float* x, float* y, float* z, int N) {
+    for(unsigned int i = 0; i < N; i++)
+        z[i] = f_add(x[i], y[i]);
+}
 
+__global__ void vecadd_gpu_kernel(float* x, float* y, float* z, int N) {
+    int i = blockDim.x * blockIdx.x + threadIdx.x;
+    if(i >= N) return;
+    z[i] = f_add(x[i], y[i]);
+}
 
+__host__ void vecadd_gpu(float* x, float* y, float* z, int N) {
+    float *x_d, *y_d, *z_d;
+    size_t size = N * sizeof(float);
 
+    cudaMalloc((void**) &x_d, size);
+    cudaMalloc((void**) &y_d, size);
+    cudaMalloc((void**) &z_d, size);
+
+    cudaMemcpy(x_d, x, size, cudaMemcpyHostToDevice);
+    cudaMemcpy(y_d, y, size, cudaMemcpyHostToDevice);
+
+    vecadd_gpu_kernel<<<ceil(N / (double)BLOCK_SIZE), BLOCK_SIZE>>> (x_d, y_d, z_d, N);
+
+    cudaMemcpy(z, z_d, size, cudaMemcpyDeviceToHost);
+
+    cudaFree(x_d);
+    cudaFree(y_d);
+    cudaFree(z_d);
 }
 
 int main(int argc, char**argv) {
